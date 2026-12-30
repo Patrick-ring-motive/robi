@@ -1,255 +1,530 @@
 
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Robot Sensor Dashboard</title>
 <style>
+  * { box-sizing: border-box; }
   body {
-    font: 15px system-ui;
-    background: #111;
-    color: #eee;
-    margin: 16px;
+    margin: 0;
+    padding: 16px;
+    padding-bottom: 40px;
+    background: #101820;
+    color: #e8eef2;
+    font: 15px system-ui, sans-serif;
   }
-
-  button {
-    padding: 12px;
-    margin: 4px;
-    font-size: 15px;
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  section {
+    background: #1c2a35;
+    border: 1px solid #344653;
+    border-radius: 12px;
+    padding: 14px;
+    margin: 12px 0;
   }
-
+  button, select {
+    background: #29475a;
+    color: white;
+    border: 1px solid #527187;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 4px 3px 4px 0;
+    font: inherit;
+  }
+  button:disabled { opacity: .4; }
   video {
     width: 100%;
-    max-height: 320px;
-    background: #222;
+    max-height: 280px;
+    background: #000;
+    border-radius: 8px;
     object-fit: cover;
   }
-
-  pre {
-    background: #222;
-    padding: 12px;
+  .reading {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .value {
+    background: #101820;
+    padding: 10px;
+    border-radius: 8px;
     overflow-wrap: anywhere;
-    white-space: pre-wrap;
   }
-
-  .section {
-    margin: 20px 0;
+  .value small {
+    display: block;
+    color: #9eb2c0;
+    margin-bottom: 4px;
   }
-
-  .status {
-    color: #8f8;
+  output, pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+  #level {
+    height: 12px;
+    background: #101820;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 8px;
   }
+  #levelBar {
+    width: 0%;
+    height: 100%;
+    background: #63d6a0;
+  }
+  #transcript {
+    min-height: 55px;
+    background: #101820;
+    padding: 10px;
+    border-radius: 8px;
+  }
+  #errors { color: #ffb2a8; }
+  .muted { color: #9eb2c0; }
 </style>
 </head>
 <body>
+<h1>Robot Sensor Dashboard</h1>
+<div id="status" class="muted">Initializing…</div>
 
-<h2>Robot Sensor Dashboard</h2>
-<div id="status" class="status">Ready</div>
+<section>
+  <h2>Device / Permissions</h2>
+  <button id="startSensors">Enable motion and orientation</button>
+  <button id="checkPermissions">Check capabilities</button>
+  <div id="diagnostics" class="muted"></div>
+</section>
 
-<div class="section">
-  <h3>Camera</h3>
-  <video id="camera" autoplay muted playsinline></video>
-  <br>
-  <button id="cameraStart">Start front camera</button>
-  <button id="cameraStop">Stop camera</button>
-</div>
+<section>
+  <h2>Motion</h2>
+  <div class="reading">
+    <div class="value"><small>Acceleration X</small><output id="ax">—</output></div>
+    <div class="value"><small>Acceleration Y</small><output id="ay">—</output></div>
+    <div class="value"><small>Acceleration Z</small><output id="az">—</output></div>
+    <div class="value"><small>Gyro Alpha</small><output id="ra">—</output></div>
+    <div class="value"><small>Gyro Beta</small><output id="rb">—</output></div>
+    <div class="value"><small>Gyro Gamma</small><output id="rg">—</output></div>
+  </div>
+</section>
 
-<div class="section">
-  <h3>Motion sensors</h3>
-  <button id="motionStart">Enable motion sensors</button>
-  <pre id="motion">Waiting for permission...</pre>
-</div>
+<section>
+  <h2>Orientation / Compass</h2>
+  <div class="reading">
+    <div class="value"><small>Alpha</small><output id="alpha">—</output></div>
+    <div class="value"><small>Beta</small><output id="beta">—</output></div>
+    <div class="value"><small>Gamma</small><output id="gamma">—</output></div>
+    <div class="value"><small>Compass heading</small><output id="heading">—</output></div>
+  </div>
+</section>
 
-<div class="section">
-  <h3>Speech recognition</h3>
-  <button id="speechStart">Start listening</button>
-  <button id="speechStop">Stop listening</button>
-  <pre id="speech">Waiting...</pre>
-</div>
+<section>
+  <h2>Camera</h2>
+  <select id="cameraChoice">
+    <option value="environment">Rear camera</option>
+    <option value="user">Front camera</option>
+  </select>
+  <button id="startCamera">Start camera</button>
+  <button id="stopCamera">Stop camera</button>
+  <video id="video" autoplay muted playsinline></video>
+  <div id="cameraInfo" class="muted"></div>
+</section>
+
+<section>
+  <h2>Microphone / Audio Level</h2>
+  <button id="startMic">Start microphone meter</button>
+  <button id="stopMic">Stop microphone</button>
+  <div id="level"><div id="levelBar"></div></div>
+  <output id="audioLevel">Audio level: —</output>
+</section>
+
+<section>
+  <h2>Speech to Text</h2>
+  <button id="startSpeech">Start listening</button>
+  <button id="stopSpeech">Stop listening</button>
+  <div id="transcript">Transcript will appear here.</div>
+  <div id="speechInfo" class="muted"></div>
+</section>
+
+<section>
+  <h2>GPS</h2>
+  <button id="startGPS">Start GPS</button>
+  <button id="stopGPS">Stop GPS</button>
+  <div class="reading">
+    <div class="value"><small>Latitude</small><output id="lat">—</output></div>
+    <div class="value"><small>Longitude</small><output id="lon">—</output></div>
+    <div class="value"><small>Accuracy</small><output id="accuracy">—</output></div>
+    <div class="value"><small>Speed</small><output id="speed">—</output></div>
+  </div>
+</section>
+
+<section>
+  <h2>Battery</h2>
+  <output id="battery">Checking…</output>
+</section>
+
+<section>
+  <h2>Errors / Events</h2>
+  <pre id="errors">No errors.</pre>
+</section>
 
 <script>
+'use strict';
+
 const $ = id => document.getElementById(id);
 
-function status(message) {
+let cameraStream = null;
+let micStream = null;
+let audioContext = null;
+let audioFrame = null;
+let gpsWatch = null;
+let recognition = null;
+let speechActive = false;
+let errorLines = [];
+
+function logError(label, error) {
+  const detail = error?.name
+    ? `${error.name}: ${error.message || ''}`
+    : String(error);
+
+  errorLines.unshift(`${new Date().toLocaleTimeString()} ${label}: ${detail}`);
+  errorLines = errorLines.slice(0, 12);
+  $('errors').textContent = errorLines.join('\n');
+}
+
+function setStatus(message) {
   $('status').textContent = message;
 }
 
-/* Camera */
+function show(id, value, digits = 2) {
+  $(id).textContent =
+    typeof value === 'number' && Number.isFinite(value)
+      ? value.toFixed(digits)
+      : value ?? '—';
+}
 
-let cameraStream = null;
+function checkCapabilities() {
+  const secure = window.isSecureContext;
+  const lines = [
+    `HTTPS / secure context: ${secure}`,
+    `Camera API: ${!!navigator.mediaDevices?.getUserMedia}`,
+    `Motion events: ${'DeviceMotionEvent' in window}`,
+    `Orientation events: ${'DeviceOrientationEvent' in window}`,
+    `GPS: ${!!navigator.geolocation}`,
+    `Speech recognition: ${!!(window.SpeechRecognition || window.webkitSpeechRecognition)}`,
+    `MediaRecorder: ${!!window.MediaRecorder}`,
+    `Battery API: ${!!navigator.getBattery}`
+  ];
 
-$('cameraStart').onclick = async function () {
+  $('diagnostics').textContent = lines.join('\n');
+  if (!secure) {
+    logError('Security', 'Camera and microphone require HTTPS or localhost.');
+  }
+}
+
+$('checkPermissions').addEventListener('click', checkCapabilities);
+
+async function enableMotion() {
+  try {
+    for (const type of ['DeviceMotionEvent', 'DeviceOrientationEvent']) {
+      const Ctor = window[type];
+
+      if (typeof Ctor?.requestPermission === 'function') {
+        const result = await Ctor.requestPermission();
+        if (result !== 'granted') {
+          throw new Error(`${type} permission was not granted`);
+        }
+      }
+    }
+
+    window.addEventListener('devicemotion', event => {
+      const a = event.accelerationIncludingGravity || event.acceleration;
+      const r = event.rotationRate;
+
+      if (a) {
+        show('ax', a.x);
+        show('ay', a.y);
+        show('az', a.z);
+      }
+
+      if (r) {
+        show('ra', r.alpha);
+        show('rb', r.beta);
+        show('rg', r.gamma);
+      }
+    });
+
+    window.addEventListener('deviceorientation', event => {
+      show('alpha', event.alpha);
+      show('beta', event.beta);
+      show('gamma', event.gamma);
+
+      if (typeof event.webkitCompassHeading === 'number') {
+        show('heading', event.webkitCompassHeading);
+      } else if (event.alpha !== null) {
+        show('heading', (360 - event.alpha + 360) % 360);
+      }
+    });
+
+    setStatus('Motion and orientation enabled.');
+  } catch (error) {
+    logError('Motion permission', error);
+  }
+}
+
+$('startSensors').addEventListener('click', enableMotion);
+
+async function startCamera() {
+  stopCamera();
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    logError('Camera', 'getUserMedia unavailable. Use HTTPS in Safari.');
+    return;
+  }
+
+  const facingMode = $('cameraChoice').value;
+
   try {
     cameraStream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {
-        facingMode: 'user',
+        facingMode: { ideal: facingMode },
         width: { ideal: 1280 },
         height: { ideal: 720 }
       }
     });
 
-    $('camera').srcObject = cameraStream;
-    status('Camera active');
-  } catch (error) {
-    status('Camera error: ' + error.message);
-  }
-};
+    $('video').srcObject = cameraStream;
+    await $('video').play();
 
-$('cameraStop').onclick = function () {
+    const track = cameraStream.getVideoTracks()[0];
+    $('cameraInfo').textContent =
+      `Using: ${track.label || 'camera'} | ${JSON.stringify(track.getSettings())}`;
+  } catch (error) {
+    logError('Camera start', error);
+    $('cameraInfo').textContent = `${error.name}: ${error.message}`;
+  }
+}
+
+function stopCamera() {
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
     cameraStream = null;
   }
 
-  $('camera').srcObject = null;
-  status('Camera stopped');
-};
-
-/* Motion sensors */
-
-function enableMotion() {
-  window.addEventListener('devicemotion', event => {
-    const acceleration = event.accelerationIncludingGravity || {};
-    const rotation = event.rotationRate || {};
-
-    $('motion').textContent = JSON.stringify({
-      acceleration: {
-        x: acceleration.x,
-        y: acceleration.y,
-        z: acceleration.z
-      },
-      rotation: {
-        alpha: rotation.alpha,
-        beta: rotation.beta,
-        gamma: rotation.gamma
-      },
-      interval: event.interval
-    }, null, 2);
-  });
-
-  window.addEventListener('deviceorientation', event => {
-    $('motion').textContent += '\n\nOrientation:\n' +
-      JSON.stringify({
-        alpha: event.alpha,
-        beta: event.beta,
-        gamma: event.gamma,
-        absolute: event.absolute
-      }, null, 2);
-  });
-
-  status('Motion sensors enabled');
+  $('video').srcObject = null;
+  $('cameraInfo').textContent = 'Camera stopped.';
 }
 
-$('motionStart').onclick = async function () {
+$('startCamera').addEventListener('click', startCamera);
+$('stopCamera').addEventListener('click', stopCamera);
+
+async function startMic() {
+  stopMic();
+
   try {
-    if (
-      typeof DeviceMotionEvent !== 'undefined' &&
-      typeof DeviceMotionEvent.requestPermission === 'function'
-    ) {
-      const result = await DeviceMotionEvent.requestPermission();
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: false
+    });
 
-      if (result !== 'granted') {
-        throw new Error('Motion permission denied');
-      }
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    audioContext = new AudioContextClass();
+
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
     }
 
-    if (
-      typeof DeviceOrientationEvent !== 'undefined' &&
-      typeof DeviceOrientationEvent.requestPermission === 'function'
-    ) {
-      const result = await DeviceOrientationEvent.requestPermission();
+    const source = audioContext.createMediaStreamSource(micStream);
+    const analyser = audioContext.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
 
-      if (result !== 'granted') {
-        throw new Error('Orientation permission denied');
+    const data = new Uint8Array(analyser.fftSize);
+
+    function measure() {
+      analyser.getByteTimeDomainData(data);
+
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) {
+        const sample = (data[i] - 128) / 128;
+        sum += sample * sample;
       }
+
+      const rms = Math.sqrt(sum / data.length);
+      const percent = Math.min(100, rms * 300);
+
+      $('levelBar').style.width = `${percent}%`;
+      show('audioLevel', percent, 1);
+      audioFrame = requestAnimationFrame(measure);
     }
 
-    enableMotion();
+    measure();
   } catch (error) {
-    status('Sensor error: ' + error.message);
+    logError('Microphone', error);
   }
-};
+}
 
-/* Speech recognition */
+async function stopMic() {
+  if (audioFrame !== null) {
+    cancelAnimationFrame(audioFrame);
+    audioFrame = null;
+  }
 
-const SpeechRecognition =
-  window.SpeechRecognition ||
-  window.webkitSpeechRecognition;
+  if (micStream) {
+    micStream.getTracks().forEach(track => track.stop());
+    micStream = null;
+  }
 
-let recognition = null;
-let listening = false;
-let finalTranscript = '';
+  if (audioContext) {
+    await audioContext.close();
+    audioContext = null;
+  }
 
-if (SpeechRecognition) {
-  recognition = new SpeechRecognition();
-  recognition.lang = 'en-US';
-  recognition.continuous = true;
-  recognition.interimResults = true;
+  $('levelBar').style.width = '0%';
+}
 
-  recognition.onresult = function (event) {
-    let interim = '';
+$('startMic').addEventListener('click', startMic);
+$('stopMic').addEventListener('click', stopMic);
 
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const result = event.results[i];
-      const transcript = result[0].transcript;
+function createSpeechRecognition() {
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-      if (result.isFinal) {
-        finalTranscript += transcript + '\n';
-      } else {
-        interim += transcript;
+  if (!Speech) {
+    $('speechInfo').textContent =
+      'SpeechRecognition is not available in this browser.';
+    return null;
+  }
+
+  const instance = new Speech();
+  instance.lang = 'en-US';
+  instance.continuous = true;
+  instance.interimResults = true;
+
+  instance.onstart = () => {
+    $('speechInfo').textContent = 'Listening…';
+  };
+
+  instance.onresult = event => {
+    let text = '';
+
+    for (let i = 0; i < event.results.length; i++) {
+      text += event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        text += '\n';
       }
     }
 
-    $('speech').textContent =
-      finalTranscript + '\n[Listening] ' + interim;
+    $('transcript').textContent = text;
   };
 
-  recognition.onerror = function (event) {
-    status('Speech error: ' + event.error);
+  instance.onerror = event => {
+    $('speechInfo').textContent = `Speech error: ${event.error}`;
+    logError('Speech recognition', event.error);
   };
 
-  recognition.onend = function () {
-    if (listening) {
+  instance.onend = () => {
+    if (speechActive) {
       try {
-        recognition.start();
+        instance.start();
       } catch (error) {
-        status('Speech restart failed: ' + error.message);
+        logError('Speech restart', error);
       }
     } else {
-      status('Speech stopped');
+      $('speechInfo').textContent = 'Stopped.';
     }
   };
-} else {
-  $('speech').textContent =
-    'SpeechRecognition is unavailable in this browser.';
-  $('speechStart').disabled = true;
+
+  return instance;
 }
 
-$('speechStart').onclick = function () {
-  if (!recognition) {
+function startSpeech() {
+  if (speechActive) return;
+
+  /* Avoid competing microphone capture sessions. */
+  stopMic();
+
+  recognition = createSpeechRecognition();
+  if (!recognition) return;
+
+  speechActive = true;
+
+  try {
+    recognition.start();
+  } catch (error) {
+    speechActive = false;
+    logError('Speech start', error);
+  }
+}
+
+function stopSpeech() {
+  speechActive = false;
+
+  if (recognition) {
+    recognition.stop();
+    recognition = null;
+  }
+
+  $('speechInfo').textContent = 'Stopped.';
+}
+
+$('startSpeech').addEventListener('click', startSpeech);
+$('stopSpeech').addEventListener('click', stopSpeech);
+
+function startGPS() {
+  if (!navigator.geolocation) {
+    logError('GPS', 'Geolocation unavailable.');
+    return;
+  }
+
+  gpsWatch = navigator.geolocation.watchPosition(
+    position => {
+      const c = position.coords;
+      show('lat', c.latitude, 6);
+      show('lon', c.longitude, 6);
+      show('accuracy', c.accuracy, 1);
+      show('speed', c.speed === null ? 'Unavailable' : c.speed, 2);
+    },
+    error => logError('GPS', error),
+    {
+      enableHighAccuracy: true,
+      maximumAge: 1000,
+      timeout: 15000
+    }
+  );
+}
+
+function stopGPS() {
+  if (gpsWatch !== null) {
+    navigator.geolocation.clearWatch(gpsWatch);
+    gpsWatch = null;
+  }
+}
+
+$('startGPS').addEventListener('click', startGPS);
+$('stopGPS').addEventListener('click', stopGPS);
+
+async function checkBattery() {
+  if (!navigator.getBattery) {
+    $('battery').textContent = 'Battery API unavailable in this browser.';
     return;
   }
 
   try {
-    listening = true;
-    recognition.start();
-    status('Listening...');
+    const battery = await navigator.getBattery();
+
+    function update() {
+      $('battery').textContent =
+        `${Math.round(battery.level * 100)}%` +
+        (battery.charging ? ' (charging)' : '');
+    }
+
+    battery.addEventListener('levelchange', update);
+    battery.addEventListener('chargingchange', update);
+    update();
   } catch (error) {
-    status('Speech start failed: ' + error.message);
+    logError('Battery', error);
   }
-};
+}
 
-$('speechStop').onclick = function () {
-  listening = false;
-
-  if (recognition) {
-    recognition.stop();
-  }
-};
-
+checkCapabilities();
+checkBattery();
+setStatus('Ready. Enable each sensor using its button.');
 </script>
 </body>
 </html>
