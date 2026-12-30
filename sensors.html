@@ -1,530 +1,576 @@
-
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Robot Sensor Dashboard</title>
-<style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    padding: 16px;
-    padding-bottom: 40px;
-    background: #101820;
-    color: #e8eef2;
-    font: 15px system-ui, sans-serif;
-  }
-  h1 { font-size: 22px; margin: 0 0 12px; }
-  h2 { font-size: 17px; margin: 0 0 12px; }
-  section {
-    background: #1c2a35;
-    border: 1px solid #344653;
-    border-radius: 12px;
-    padding: 14px;
-    margin: 12px 0;
-  }
-  button, select {
-    background: #29475a;
-    color: white;
-    border: 1px solid #527187;
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin: 4px 3px 4px 0;
-    font: inherit;
-  }
-  button:disabled { opacity: .4; }
-  video {
-    width: 100%;
-    max-height: 280px;
-    background: #000;
-    border-radius: 8px;
-    object-fit: cover;
-  }
-  .reading {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .value {
-    background: #101820;
-    padding: 10px;
-    border-radius: 8px;
-    overflow-wrap: anywhere;
-  }
-  .value small {
-    display: block;
-    color: #9eb2c0;
-    margin-bottom: 4px;
-  }
-  output, pre { overflow-wrap: anywhere; white-space: pre-wrap; }
-  #level {
-    height: 12px;
-    background: #101820;
-    border-radius: 8px;
-    overflow: hidden;
-    margin-top: 8px;
-  }
-  #levelBar {
-    width: 0%;
-    height: 100%;
-    background: #63d6a0;
-  }
-  #transcript {
-    min-height: 55px;
-    background: #101820;
-    padding: 10px;
-    border-radius: 8px;
-  }
-  #errors { color: #ffb2a8; }
-  .muted { color: #9eb2c0; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Robot Sensor Dashboard</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      padding-bottom: 40px;
+      background: #101820;
+      color: #e8eef2;
+      font: 15px system-ui, sans-serif;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0 0 12px;
+    }
+
+    h2 {
+      font-size: 17px;
+      margin: 0 0 12px;
+    }
+
+    section {
+      background: #1c2a35;
+      border: 1px solid #344653;
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+
+    button,
+    select {
+      background: #29475a;
+      color: white;
+      border: 1px solid #527187;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 4px 3px 4px 0;
+      font: inherit;
+    }
+
+    button:disabled {
+      opacity: .4;
+    }
+
+    video {
+      width: 100%;
+      max-height: 280px;
+      background: #000;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .reading {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .value {
+      background: #101820;
+      padding: 10px;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .value small {
+      display: block;
+      color: #9eb2c0;
+      margin-bottom: 4px;
+    }
+
+    output,
+    pre {
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    #level {
+      height: 12px;
+      background: #101820;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    #levelBar {
+      width: 0%;
+      height: 100%;
+      background: #63d6a0;
+    }
+
+    #transcript {
+      min-height: 55px;
+      background: #101820;
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    #errors {
+      color: #ffb2a8;
+    }
+
+    .muted {
+      color: #9eb2c0;
+    }
+
+  </style>
 </head>
+
 <body>
-<h1>Robot Sensor Dashboard</h1>
-<div id="status" class="muted">Initializing…</div>
+  <h1>Robot Sensor Dashboard</h1>
+  <div id="status" class="muted">Initializing…</div>
 
-<section>
-  <h2>Device / Permissions</h2>
-  <button id="startSensors">Enable motion and orientation</button>
-  <button id="checkPermissions">Check capabilities</button>
-  <div id="diagnostics" class="muted"></div>
-</section>
+  <section>
+    <h2>Device / Permissions</h2>
+    <button id="startSensors">Enable motion and orientation</button>
+    <button id="checkPermissions">Check capabilities</button>
+    <div id="diagnostics" class="muted"></div>
+  </section>
 
-<section>
-  <h2>Motion</h2>
-  <div class="reading">
-    <div class="value"><small>Acceleration X</small><output id="ax">—</output></div>
-    <div class="value"><small>Acceleration Y</small><output id="ay">—</output></div>
-    <div class="value"><small>Acceleration Z</small><output id="az">—</output></div>
-    <div class="value"><small>Gyro Alpha</small><output id="ra">—</output></div>
-    <div class="value"><small>Gyro Beta</small><output id="rb">—</output></div>
-    <div class="value"><small>Gyro Gamma</small><output id="rg">—</output></div>
-  </div>
-</section>
+  <section>
+    <h2>Motion</h2>
+    <div class="reading">
+      <div class="value"><small>Acceleration X</small><output id="ax">—</output></div>
+      <div class="value"><small>Acceleration Y</small><output id="ay">—</output></div>
+      <div class="value"><small>Acceleration Z</small><output id="az">—</output></div>
+      <div class="value"><small>Gyro Alpha</small><output id="ra">—</output></div>
+      <div class="value"><small>Gyro Beta</small><output id="rb">—</output></div>
+      <div class="value"><small>Gyro Gamma</small><output id="rg">—</output></div>
+    </div>
+  </section>
 
-<section>
-  <h2>Orientation / Compass</h2>
-  <div class="reading">
-    <div class="value"><small>Alpha</small><output id="alpha">—</output></div>
-    <div class="value"><small>Beta</small><output id="beta">—</output></div>
-    <div class="value"><small>Gamma</small><output id="gamma">—</output></div>
-    <div class="value"><small>Compass heading</small><output id="heading">—</output></div>
-  </div>
-</section>
+  <section>
+    <h2>Orientation / Compass</h2>
+    <div class="reading">
+      <div class="value"><small>Alpha</small><output id="alpha">—</output></div>
+      <div class="value"><small>Beta</small><output id="beta">—</output></div>
+      <div class="value"><small>Gamma</small><output id="gamma">—</output></div>
+      <div class="value"><small>Compass heading</small><output id="heading">—</output></div>
+    </div>
+  </section>
 
-<section>
-  <h2>Camera</h2>
-  <select id="cameraChoice">
-    <option value="environment">Rear camera</option>
-    <option value="user">Front camera</option>
-  </select>
-  <button id="startCamera">Start camera</button>
-  <button id="stopCamera">Stop camera</button>
-  <video id="video" autoplay muted playsinline></video>
-  <div id="cameraInfo" class="muted"></div>
-</section>
+  <section>
+    <h2>Camera</h2>
+    <select id="cameraChoice">
+      <option value="environment">Rear camera</option>
+      <option value="user">Front camera</option>
+    </select>
+    <button id="startCamera">Start camera</button>
+    <button id="stopCamera">Stop camera</button>
+    <video id="video" autoplay muted playsinline></video>
+    <div id="cameraInfo" class="muted"></div>
+  </section>
 
-<section>
-  <h2>Microphone / Audio Level</h2>
-  <button id="startMic">Start microphone meter</button>
-  <button id="stopMic">Stop microphone</button>
-  <div id="level"><div id="levelBar"></div></div>
-  <output id="audioLevel">Audio level: —</output>
-</section>
+  <section>
+    <h2>Microphone / Audio Level</h2>
+    <button id="startMic">Start microphone meter</button>
+    <button id="stopMic">Stop microphone</button>
+    <div id="level">
+      <div id="levelBar"></div>
+    </div>
+    <output id="audioLevel">Audio level: —</output>
+  </section>
 
-<section>
-  <h2>Speech to Text</h2>
-  <button id="startSpeech">Start listening</button>
-  <button id="stopSpeech">Stop listening</button>
-  <div id="transcript">Transcript will appear here.</div>
-  <div id="speechInfo" class="muted"></div>
-</section>
+  <section>
+    <h2>Speech to Text</h2>
+    <button id="startSpeech">Start listening</button>
+    <button id="stopSpeech">Stop listening</button>
+    <div id="transcript">Transcript will appear here.</div>
+    <div id="speechInfo" class="muted"></div>
+  </section>
 
-<section>
-  <h2>GPS</h2>
-  <button id="startGPS">Start GPS</button>
-  <button id="stopGPS">Stop GPS</button>
-  <div class="reading">
-    <div class="value"><small>Latitude</small><output id="lat">—</output></div>
-    <div class="value"><small>Longitude</small><output id="lon">—</output></div>
-    <div class="value"><small>Accuracy</small><output id="accuracy">—</output></div>
-    <div class="value"><small>Speed</small><output id="speed">—</output></div>
-  </div>
-</section>
+  <section>
+    <h2>GPS</h2>
+    <button id="startGPS">Start GPS</button>
+    <button id="stopGPS">Stop GPS</button>
+    <div class="reading">
+      <div class="value"><small>Latitude</small><output id="lat">—</output></div>
+      <div class="value"><small>Longitude</small><output id="lon">—</output></div>
+      <div class="value"><small>Accuracy</small><output id="accuracy">—</output></div>
+      <div class="value"><small>Speed</small><output id="speed">—</output></div>
+    </div>
+  </section>
 
-<section>
-  <h2>Battery</h2>
-  <output id="battery">Checking…</output>
-</section>
+  <section>
+    <h2>Battery</h2>
+    <output id="battery">Checking…</output>
+  </section>
 
-<section>
-  <h2>Errors / Events</h2>
-  <pre id="errors">No errors.</pre>
-</section>
+  <section>
+    <h2>Errors / Events</h2>
+    <pre id="errors">No errors.</pre>
+  </section>
 
-<script>
-'use strict';
+  <script>
+    'use strict';
 
-const $ = id => document.getElementById(id);
+    const $ = id => document.getElementById(id);
 
-let cameraStream = null;
-let micStream = null;
-let audioContext = null;
-let audioFrame = null;
-let gpsWatch = null;
-let recognition = null;
-let speechActive = false;
-let errorLines = [];
+    let cameraStream = null;
+    let micStream = null;
+    let audioContext = null;
+    let audioFrame = null;
+    let gpsWatch = null;
+    let recognition = null;
+    let speechActive = false;
+    let errorLines = [];
 
-function logError(label, error) {
-  const detail = error?.name
-    ? `${error.name}: ${error.message || ''}`
-    : String(error);
+    function logError(label, error) {
+      const detail = error?.name ?
+        `${error.name}: ${error.message || ''}` :
+        String(error);
 
-  errorLines.unshift(`${new Date().toLocaleTimeString()} ${label}: ${detail}`);
-  errorLines = errorLines.slice(0, 12);
-  $('errors').textContent = errorLines.join('\n');
-}
+      errorLines.unshift(`${new Date().toLocaleTimeString()} ${label}: ${detail}`);
+      errorLines = errorLines.slice(0, 12);
+      $('errors').textContent = errorLines.join('\n');
+    }
 
-function setStatus(message) {
-  $('status').textContent = message;
-}
+    function setStatus(message) {
+      $('status').textContent = message;
+    }
 
-function show(id, value, digits = 2) {
-  $(id).textContent =
-    typeof value === 'number' && Number.isFinite(value)
-      ? value.toFixed(digits)
-      : value ?? '—';
-}
+    function show(id, value, digits = 2) {
+      $(id).textContent =
+        typeof value === 'number' && Number.isFinite(value) ?
+        value.toFixed(digits) :
+        value ?? '—';
+    }
 
-function checkCapabilities() {
-  const secure = window.isSecureContext;
-  const lines = [
-    `HTTPS / secure context: ${secure}`,
-    `Camera API: ${!!navigator.mediaDevices?.getUserMedia}`,
-    `Motion events: ${'DeviceMotionEvent' in window}`,
-    `Orientation events: ${'DeviceOrientationEvent' in window}`,
-    `GPS: ${!!navigator.geolocation}`,
-    `Speech recognition: ${!!(window.SpeechRecognition || window.webkitSpeechRecognition)}`,
-    `MediaRecorder: ${!!window.MediaRecorder}`,
-    `Battery API: ${!!navigator.getBattery}`
-  ];
+    function checkCapabilities() {
+      const secure = window.isSecureContext;
+      const lines = [
+        `HTTPS / secure context: ${secure}`,
+        `Camera API: ${!!navigator.mediaDevices?.getUserMedia}`,
+        `Motion events: ${'DeviceMotionEvent' in window}`,
+        `Orientation events: ${'DeviceOrientationEvent' in window}`,
+        `GPS: ${!!navigator.geolocation}`,
+        `Speech recognition: ${!!(window.SpeechRecognition || window.webkitSpeechRecognition)}`,
+        `MediaRecorder: ${!!window.MediaRecorder}`,
+        `Battery API: ${!!navigator.getBattery}`
+      ];
 
-  $('diagnostics').textContent = lines.join('\n');
-  if (!secure) {
-    logError('Security', 'Camera and microphone require HTTPS or localhost.');
-  }
-}
-
-$('checkPermissions').addEventListener('click', checkCapabilities);
-
-async function enableMotion() {
-  try {
-    for (const type of ['DeviceMotionEvent', 'DeviceOrientationEvent']) {
-      const Ctor = window[type];
-
-      if (typeof Ctor?.requestPermission === 'function') {
-        const result = await Ctor.requestPermission();
-        if (result !== 'granted') {
-          throw new Error(`${type} permission was not granted`);
-        }
+      $('diagnostics').textContent = lines.join('\n');
+      if (!secure) {
+        logError('Security', 'Camera and microphone require HTTPS or localhost.');
       }
     }
 
-    window.addEventListener('devicemotion', event => {
-      const a = event.accelerationIncludingGravity || event.acceleration;
-      const r = event.rotationRate;
+    $('checkPermissions').addEventListener('click', checkCapabilities);
 
-      if (a) {
-        show('ax', a.x);
-        show('ay', a.y);
-        show('az', a.z);
-      }
-
-      if (r) {
-        show('ra', r.alpha);
-        show('rb', r.beta);
-        show('rg', r.gamma);
-      }
-    });
-
-    window.addEventListener('deviceorientation', event => {
-      show('alpha', event.alpha);
-      show('beta', event.beta);
-      show('gamma', event.gamma);
-
-      if (typeof event.webkitCompassHeading === 'number') {
-        show('heading', event.webkitCompassHeading);
-      } else if (event.alpha !== null) {
-        show('heading', (360 - event.alpha + 360) % 360);
-      }
-    });
-
-    setStatus('Motion and orientation enabled.');
-  } catch (error) {
-    logError('Motion permission', error);
-  }
-}
-
-$('startSensors').addEventListener('click', enableMotion);
-
-async function startCamera() {
-  stopCamera();
-
-  if (!navigator.mediaDevices?.getUserMedia) {
-    logError('Camera', 'getUserMedia unavailable. Use HTTPS in Safari.');
-    return;
-  }
-
-  const facingMode = $('cameraChoice').value;
-
-  try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: { ideal: facingMode },
-        width: { ideal: 1280 },
-        height: { ideal: 720 }
-      }
-    });
-
-    $('video').srcObject = cameraStream;
-    await $('video').play();
-
-    const track = cameraStream.getVideoTracks()[0];
-    $('cameraInfo').textContent =
-      `Using: ${track.label || 'camera'} | ${JSON.stringify(track.getSettings())}`;
-  } catch (error) {
-    logError('Camera start', error);
-    $('cameraInfo').textContent = `${error.name}: ${error.message}`;
-  }
-}
-
-function stopCamera() {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(track => track.stop());
-    cameraStream = null;
-  }
-
-  $('video').srcObject = null;
-  $('cameraInfo').textContent = 'Camera stopped.';
-}
-
-$('startCamera').addEventListener('click', startCamera);
-$('stopCamera').addEventListener('click', stopCamera);
-
-async function startMic() {
-  stopMic();
-
-  try {
-    micStream = await navigator.mediaDevices.getUserMedia({
-      audio: true,
-      video: false
-    });
-
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    audioContext = new AudioContextClass();
-
-    if (audioContext.state === 'suspended') {
-      await audioContext.resume();
-    }
-
-    const source = audioContext.createMediaStreamSource(micStream);
-    const analyser = audioContext.createAnalyser();
-    analyser.fftSize = 512;
-    source.connect(analyser);
-
-    const data = new Uint8Array(analyser.fftSize);
-
-    function measure() {
-      analyser.getByteTimeDomainData(data);
-
-      let sum = 0;
-      for (let i = 0; i < data.length; i++) {
-        const sample = (data[i] - 128) / 128;
-        sum += sample * sample;
-      }
-
-      const rms = Math.sqrt(sum / data.length);
-      const percent = Math.min(100, rms * 300);
-
-      $('levelBar').style.width = `${percent}%`;
-      show('audioLevel', percent, 1);
-      audioFrame = requestAnimationFrame(measure);
-    }
-
-    measure();
-  } catch (error) {
-    logError('Microphone', error);
-  }
-}
-
-async function stopMic() {
-  if (audioFrame !== null) {
-    cancelAnimationFrame(audioFrame);
-    audioFrame = null;
-  }
-
-  if (micStream) {
-    micStream.getTracks().forEach(track => track.stop());
-    micStream = null;
-  }
-
-  if (audioContext) {
-    await audioContext.close();
-    audioContext = null;
-  }
-
-  $('levelBar').style.width = '0%';
-}
-
-$('startMic').addEventListener('click', startMic);
-$('stopMic').addEventListener('click', stopMic);
-
-function createSpeechRecognition() {
-  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-  if (!Speech) {
-    $('speechInfo').textContent =
-      'SpeechRecognition is not available in this browser.';
-    return null;
-  }
-
-  const instance = new Speech();
-  instance.lang = 'en-US';
-  instance.continuous = true;
-  instance.interimResults = true;
-
-  instance.onstart = () => {
-    $('speechInfo').textContent = 'Listening…';
-  };
-
-  instance.onresult = event => {
-    let text = '';
-
-    for (let i = 0; i < event.results.length; i++) {
-      text += event.results[i][0].transcript;
-      if (event.results[i].isFinal) {
-        text += '\n';
-      }
-    }
-
-    $('transcript').textContent = text;
-  };
-
-  instance.onerror = event => {
-    $('speechInfo').textContent = `Speech error: ${event.error}`;
-    logError('Speech recognition', event.error);
-  };
-
-  instance.onend = () => {
-    if (speechActive) {
+    async function enableMotion() {
       try {
-        instance.start();
+        for (const type of ['DeviceMotionEvent', 'DeviceOrientationEvent']) {
+          const Ctor = window[type];
+
+          if (typeof Ctor?.requestPermission === 'function') {
+            const result = await Ctor.requestPermission();
+            if (result !== 'granted') {
+              throw new Error(`${type} permission was not granted`);
+            }
+          }
+        }
+
+        window.addEventListener('devicemotion', event => {
+          const a = event.accelerationIncludingGravity || event.acceleration;
+          const r = event.rotationRate;
+
+          if (a) {
+            show('ax', a.x);
+            show('ay', a.y);
+            show('az', a.z);
+          }
+
+          if (r) {
+            show('ra', r.alpha);
+            show('rb', r.beta);
+            show('rg', r.gamma);
+          }
+        });
+
+        window.addEventListener('deviceorientation', event => {
+          show('alpha', event.alpha);
+          show('beta', event.beta);
+          show('gamma', event.gamma);
+
+          if (typeof event.webkitCompassHeading === 'number') {
+            show('heading', event.webkitCompassHeading);
+          } else if (event.alpha !== null) {
+            show('heading', (360 - event.alpha + 360) % 360);
+          }
+        });
+
+        setStatus('Motion and orientation enabled.');
       } catch (error) {
-        logError('Speech restart', error);
+        logError('Motion permission', error);
       }
-    } else {
+    }
+
+    $('startSensors').addEventListener('click', enableMotion);
+
+    async function startCamera() {
+      stopCamera();
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        logError('Camera', 'getUserMedia unavailable. Use HTTPS in Safari.');
+        return;
+      }
+
+      const facingMode = $('cameraChoice').value;
+
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: {
+              ideal: facingMode
+            },
+            width: {
+              ideal: 1280
+            },
+            height: {
+              ideal: 720
+            }
+          }
+        });
+
+        $('video').srcObject = cameraStream;
+        await $('video').play();
+
+        const track = cameraStream.getVideoTracks()[0];
+        $('cameraInfo').textContent =
+          `Using: ${track.label || 'camera'} | ${JSON.stringify(track.getSettings())}`;
+      } catch (error) {
+        logError('Camera start', error);
+        $('cameraInfo').textContent = `${error.name}: ${error.message}`;
+      }
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+
+      $('video').srcObject = null;
+      $('cameraInfo').textContent = 'Camera stopped.';
+    }
+
+    $('startCamera').addEventListener('click', startCamera);
+    $('stopCamera').addEventListener('click', stopCamera);
+
+    async function startMic() {
+      stopMic();
+
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: false
+        });
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioContext = new AudioContextClass();
+
+        if (audioContext.state === 'suspended') {
+          await audioContext.resume();
+        }
+
+        const source = audioContext.createMediaStreamSource(micStream);
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 512;
+        source.connect(analyser);
+
+        const data = new Uint8Array(analyser.fftSize);
+
+        function measure() {
+          analyser.getByteTimeDomainData(data);
+
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) {
+            const sample = (data[i] - 128) / 128;
+            sum += sample * sample;
+          }
+
+          const rms = Math.sqrt(sum / data.length);
+          const percent = Math.min(100, rms * 300);
+
+          $('levelBar').style.width = `${percent}%`;
+          show('audioLevel', percent, 1);
+          audioFrame = requestAnimationFrame(measure);
+        }
+
+        measure();
+      } catch (error) {
+        logError('Microphone', error);
+      }
+    }
+
+    async function stopMic() {
+      if (audioFrame !== null) {
+        cancelAnimationFrame(audioFrame);
+        audioFrame = null;
+      }
+
+      if (micStream) {
+        micStream.getTracks().forEach(track => track.stop());
+        micStream = null;
+      }
+
+      if (audioContext) {
+        await audioContext.close();
+        audioContext = null;
+      }
+
+      $('levelBar').style.width = '0%';
+    }
+
+    $('startMic').addEventListener('click', startMic);
+    $('stopMic').addEventListener('click', stopMic);
+
+    function createSpeechRecognition() {
+      const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!Speech) {
+        $('speechInfo').textContent =
+          'SpeechRecognition is not available in this browser.';
+        return null;
+      }
+
+      const instance = new Speech();
+      instance.lang = 'en-US';
+      instance.continuous = true;
+      instance.interimResults = true;
+
+      instance.onstart = () => {
+        $('speechInfo').textContent = 'Listening…';
+      };
+
+      instance.onresult = event => {
+        let text = '';
+
+        for (let i = 0; i < event.results.length; i++) {
+          text += event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            text += '\n';
+          }
+        }
+
+        $('transcript').textContent = text;
+      };
+
+      instance.onerror = event => {
+        $('speechInfo').textContent = `Speech error: ${event.error}`;
+        logError('Speech recognition', event.error);
+      };
+
+      instance.onend = () => {
+        if (speechActive) {
+          try {
+            instance.start();
+          } catch (error) {
+            logError('Speech restart', error);
+          }
+        } else {
+          $('speechInfo').textContent = 'Stopped.';
+        }
+      };
+
+      return instance;
+    }
+
+    function startSpeech() {
+      if (speechActive) return;
+
+      /* Avoid competing microphone capture sessions. */
+      stopMic();
+
+      recognition = createSpeechRecognition();
+      if (!recognition) return;
+
+      speechActive = true;
+
+      try {
+        recognition.start();
+      } catch (error) {
+        speechActive = false;
+        logError('Speech start', error);
+      }
+    }
+
+    function stopSpeech() {
+      speechActive = false;
+
+      if (recognition) {
+        recognition.stop();
+        recognition = null;
+      }
+
       $('speechInfo').textContent = 'Stopped.';
     }
-  };
 
-  return instance;
-}
+    $('startSpeech').addEventListener('click', startSpeech);
+    $('stopSpeech').addEventListener('click', stopSpeech);
 
-function startSpeech() {
-  if (speechActive) return;
+    function startGPS() {
+      if (!navigator.geolocation) {
+        logError('GPS', 'Geolocation unavailable.');
+        return;
+      }
 
-  /* Avoid competing microphone capture sessions. */
-  stopMic();
-
-  recognition = createSpeechRecognition();
-  if (!recognition) return;
-
-  speechActive = true;
-
-  try {
-    recognition.start();
-  } catch (error) {
-    speechActive = false;
-    logError('Speech start', error);
-  }
-}
-
-function stopSpeech() {
-  speechActive = false;
-
-  if (recognition) {
-    recognition.stop();
-    recognition = null;
-  }
-
-  $('speechInfo').textContent = 'Stopped.';
-}
-
-$('startSpeech').addEventListener('click', startSpeech);
-$('stopSpeech').addEventListener('click', stopSpeech);
-
-function startGPS() {
-  if (!navigator.geolocation) {
-    logError('GPS', 'Geolocation unavailable.');
-    return;
-  }
-
-  gpsWatch = navigator.geolocation.watchPosition(
-    position => {
-      const c = position.coords;
-      show('lat', c.latitude, 6);
-      show('lon', c.longitude, 6);
-      show('accuracy', c.accuracy, 1);
-      show('speed', c.speed === null ? 'Unavailable' : c.speed, 2);
-    },
-    error => logError('GPS', error),
-    {
-      enableHighAccuracy: true,
-      maximumAge: 1000,
-      timeout: 15000
-    }
-  );
-}
-
-function stopGPS() {
-  if (gpsWatch !== null) {
-    navigator.geolocation.clearWatch(gpsWatch);
-    gpsWatch = null;
-  }
-}
-
-$('startGPS').addEventListener('click', startGPS);
-$('stopGPS').addEventListener('click', stopGPS);
-
-async function checkBattery() {
-  if (!navigator.getBattery) {
-    $('battery').textContent = 'Battery API unavailable in this browser.';
-    return;
-  }
-
-  try {
-    const battery = await navigator.getBattery();
-
-    function update() {
-      $('battery').textContent =
-        `${Math.round(battery.level * 100)}%` +
-        (battery.charging ? ' (charging)' : '');
+      gpsWatch = navigator.geolocation.watchPosition(
+        position => {
+          const c = position.coords;
+          show('lat', c.latitude, 6);
+          show('lon', c.longitude, 6);
+          show('accuracy', c.accuracy, 1);
+          show('speed', c.speed === null ? 'Unavailable' : c.speed, 2);
+        },
+        error => logError('GPS', error), {
+          enableHighAccuracy: true,
+          maximumAge: 1000,
+          timeout: 15000
+        }
+      );
     }
 
-    battery.addEventListener('levelchange', update);
-    battery.addEventListener('chargingchange', update);
-    update();
-  } catch (error) {
-    logError('Battery', error);
-  }
-}
+    function stopGPS() {
+      if (gpsWatch !== null) {
+        navigator.geolocation.clearWatch(gpsWatch);
+        gpsWatch = null;
+      }
+    }
 
-checkCapabilities();
-checkBattery();
-setStatus('Ready. Enable each sensor using its button.');
-</script>
+    $('startGPS').addEventListener('click', startGPS);
+    $('stopGPS').addEventListener('click', stopGPS);
+
+    async function checkBattery() {
+      if (!navigator.getBattery) {
+        $('battery').textContent = 'Battery API unavailable in this browser.';
+        return;
+      }
+
+      try {
+        const battery = await navigator.getBattery();
+
+        function update() {
+          $('battery').textContent =
+            `${Math.round(battery.level * 100)}%` +
+            (battery.charging ? ' (charging)' : '');
+        }
+
+        battery.addEventListener('levelchange', update);
+        battery.addEventListener('chargingchange', update);
+        update();
+      } catch (error) {
+        logError('Battery', error);
+      }
+    }
+
+    checkCapabilities();
+    checkBattery();
+    setStatus('Ready. Enable each sensor using its button.');
+
+  </script>
 </body>
+
 </html>
