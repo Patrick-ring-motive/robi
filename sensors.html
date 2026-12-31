@@ -572,266 +572,264 @@
 
   </script>
 
-  
-<div id="ble-test" style="border:1px solid #888;padding:12px;margin:12px 0;border-radius:8px;font:14px system-ui">
-  <h3>Bluetooth LE / BeacIO</h3>
-  <div id="ble-status">Checking Web Bluetooth...</div>
-  <button id="ble-connect">Connect to BLE device</button>
-  <button id="ble-disconnect" disabled>Disconnect</button>
-  <button id="ble-discover" disabled>Discover services</button>
-  <hr>
-  <label>Service
-    <select id="ble-services" style="width:100%"></select>
-  </label>
-  <label>Characteristic
-    <select id="ble-chars" style="width:100%"></select>
-  </label>
-  <p>
-    <button id="ble-read" disabled>Read</button>
-    <button id="ble-notify" disabled>Subscribe</button>
-    <button id="ble-stop" disabled>Stop notifications</button>
-  </p>
-  <label>Write value (UTF-8 or hex with 0x prefix)
-    <input id="ble-write-value" style="width:100%" value="hello">
-  </label>
-  <button id="ble-write" disabled>Write</button>
-  <pre id="ble-output" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre>
-</div>
 
-<script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const status = $('ble-status');
-  const output = $('ble-output');
-  const services = $('ble-services');
-  const chars = $('ble-chars');
+  <div id="ble-test" style="border:1px solid #888;padding:12px;margin:12px 0;border-radius:8px;font:14px system-ui">
+    <h3>Bluetooth LE / BeacIO</h3>
+    <div id="ble-status">Checking Web Bluetooth...</div>
+    <button id="ble-connect">Connect to BLE device</button>
+    <button id="ble-disconnect" disabled>Disconnect</button>
+    <button id="ble-discover" disabled>Discover services</button>
+    <hr>
+    <label>Service
+      <select id="ble-services" style="width:100%"></select>
+    </label>
+    <label>Characteristic
+      <select id="ble-chars" style="width:100%"></select>
+    </label>
+    <p>
+      <button id="ble-read" disabled>Read</button>
+      <button id="ble-notify" disabled>Subscribe</button>
+      <button id="ble-stop" disabled>Stop notifications</button>
+    </p>
+    <label>Write value (UTF-8 or hex with 0x prefix)
+      <input id="ble-write-value" style="width:100%" value="hello">
+    </label>
+    <button id="ble-write" disabled>Write</button>
+    <pre id="ble-output" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto"></pre>
+  </div>
 
-  let device;
-  let server;
-  let service;
-  let characteristic;
-  let notifying = false;
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      const status = $('ble-status');
+      const output = $('ble-output');
+      const services = $('ble-services');
+      const chars = $('ble-chars');
 
-  const log = (...args) => {
-    output.textContent += args.join(' ') + '\n';
-    output.scrollTop = output.scrollHeight;
-  };
+      let device;
+      let server;
+      let service;
+      let characteristic;
+      let notifying = false;
 
-  const setStatus = value => {
-    status.textContent = value;
-  };
+      const log = (...args) => {
+        output.textContent += args.join(' ') + '\n';
+        output.scrollTop = output.scrollHeight;
+      };
 
-  const hex = buffer =>
-    [...new Uint8Array(buffer)]
-      .map(n => n.toString(16).padStart(2, '0'))
-      .join(' ');
+      const setStatus = value => {
+        status.textContent = value;
+      };
 
-  const describe = value => {
-    const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
-    return `HEX: ${hex(bytes)}\nTEXT: ${new TextDecoder().decode(bytes)}`;
-  };
+      const hex = buffer => [...new Uint8Array(buffer)]
+        .map(n => n.toString(16).padStart(2, '0'))
+        .join(' ');
 
-  const connected = () => !!server?.connected;
+      const describe = value => {
+        const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+        return `HEX: ${hex(bytes)}\nTEXT: ${new TextDecoder().decode(bytes)}`;
+      };
 
-  function updateControls() {
-    $('ble-disconnect').disabled = !device;
-    $('ble-discover').disabled = !connected();
-    $('ble-read').disabled = !characteristic?.properties.read;
-    $('ble-write').disabled =
-      !(characteristic?.properties.write ||
-        characteristic?.properties.writeWithoutResponse);
-    $('ble-notify').disabled =
-      !(characteristic?.properties.notify ||
-        characteristic?.properties.indicate);
-    $('ble-stop').disabled = !notifying;
-  }
+      const connected = () => !!server?.connected;
 
-  async function connect() {
-    if (!navigator.bluetooth) {
-      throw new Error(
-        'navigator.bluetooth is missing. Open this page in Safari, enable BeacIO, allow this website, and reload.'
-      );
-    }
+      function updateControls() {
+        $('ble-disconnect').disabled = !device;
+        $('ble-discover').disabled = !connected();
+        $('ble-read').disabled = !characteristic?.properties.read;
+        $('ble-write').disabled = !(characteristic?.properties.write ||
+          characteristic?.properties.writeWithoutResponse);
+        $('ble-notify').disabled = !(characteristic?.properties.notify ||
+          characteristic?.properties.indicate);
+        $('ble-stop').disabled = !notifying;
+      }
 
-    setStatus('Opening device picker...');
-    log('Requesting BLE device');
+      async function connect() {
+        if (!navigator.bluetooth) {
+          throw new Error(
+            'navigator.bluetooth is missing. Open this page in Safari, enable BeacIO, allow this website, and reload.'
+          );
+        }
 
-    device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: [
-        'generic_access',
-        'generic_attribute',
-        'battery_service',
-        'device_information',
-        'heart_rate',
-        'health_thermometer',
-        'environmental_sensing',
-        'human_interface_device',
-        'cycling_speed_and_cadence',
-        'running_speed_and_cadence',
-        'blood_pressure',
-        'glucose'
-      ]
-    });
+        setStatus('Opening device picker...');
+        log('Requesting BLE device');
 
-    device.addEventListener('gattserverdisconnected', () => {
-      server = null;
-      service = null;
-      characteristic = null;
-      notifying = false;
-      setStatus('Disconnected');
-      updateControls();
-      log('Device disconnected');
-    });
+        device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [
+            'generic_access',
+            'generic_attribute',
+            'battery_service',
+            'device_information',
+            'heart_rate',
+            'health_thermometer',
+            'environmental_sensing',
+            'human_interface_device',
+            'cycling_speed_and_cadence',
+            'running_speed_and_cadence',
+            'blood_pressure',
+            'glucose'
+          ]
+        });
 
-    setStatus(`Connecting to ${device.name || device.id}...`);
-    server = await device.gatt.connect();
+        device.addEventListener('gattserverdisconnected', () => {
+          server = null;
+          service = null;
+          characteristic = null;
+          notifying = false;
+          setStatus('Disconnected');
+          updateControls();
+          log('Device disconnected');
+        });
 
-    setStatus(`Connected: ${device.name || device.id}`);
-    log('Connected:', device.name || '(unnamed)');
-    updateControls();
-  }
+        setStatus(`Connecting to ${device.name || device.id}...`);
+        server = await device.gatt.connect();
 
-  async function discover() {
-    if (!connected()) throw new Error('Not connected');
+        setStatus(`Connected: ${device.name || device.id}`);
+        log('Connected:', device.name || '(unnamed)');
+        updateControls();
+      }
 
-    services.replaceChildren();
-    chars.replaceChildren();
-    characteristic = null;
+      async function discover() {
+        if (!connected()) throw new Error('Not connected');
 
-    const found = await server.getPrimaryServices();
+        services.replaceChildren();
+        chars.replaceChildren();
+        characteristic = null;
 
-    log(`Found ${found.length} accessible service(s)`);
+        const found = await server.getPrimaryServices();
 
-    for (const item of found) {
-      const option = document.createElement('option');
-      option.value = item.uuid;
-      option.textContent = item.uuid;
-      services.append(option);
-    }
+        log(`Found ${found.length} accessible service(s)`);
 
-    if (found.length) {
-      await selectService(found[0].uuid);
-    }
+        for (const item of found) {
+          const option = document.createElement('option');
+          option.value = item.uuid;
+          option.textContent = item.uuid;
+          services.append(option);
+        }
 
-    updateControls();
-  }
+        if (found.length) {
+          await selectService(found[0].uuid);
+        }
 
-  async function selectService(uuid) {
-    service = await server.getPrimaryService(uuid);
-    chars.replaceChildren();
-    characteristic = null;
+        updateControls();
+      }
 
-    const found = await service.getCharacteristics();
+      async function selectService(uuid) {
+        service = await server.getPrimaryService(uuid);
+        chars.replaceChildren();
+        characteristic = null;
 
-    log(`Service ${uuid}: ${found.length} characteristic(s)`);
+        const found = await service.getCharacteristics();
 
-    for (const item of found) {
-      const p = item.properties;
-      const flags = [
-        p.read && 'read',
-        p.write && 'write',
-        p.writeWithoutResponse && 'write-no-response',
-        p.notify && 'notify',
-        p.indicate && 'indicate'
-      ].filter(Boolean).join(', ');
+        log(`Service ${uuid}: ${found.length} characteristic(s)`);
 
-      const option = document.createElement('option');
-      option.value = item.uuid;
-      option.textContent = `${item.uuid} (${flags || 'no supported operations'})`;
-      chars.append(option);
-    }
+        for (const item of found) {
+          const p = item.properties;
+          const flags = [
+            p.read && 'read',
+            p.write && 'write',
+            p.writeWithoutResponse && 'write-no-response',
+            p.notify && 'notify',
+            p.indicate && 'indicate'
+          ].filter(Boolean).join(', ');
 
-    if (found.length) {
-      await selectCharacteristic(found[0].uuid);
-    }
+          const option = document.createElement('option');
+          option.value = item.uuid;
+          option.textContent = `${item.uuid} (${flags || 'no supported operations'})`;
+          chars.append(option);
+        }
 
-    updateControls();
-  }
+        if (found.length) {
+          await selectCharacteristic(found[0].uuid);
+        }
 
-  async function selectCharacteristic(uuid) {
-    characteristic = await service.getCharacteristic(uuid);
-    log('Selected characteristic:', uuid);
-    log('Properties:', JSON.stringify(characteristic.properties));
-    updateControls();
-  }
+        updateControls();
+      }
 
-  async function read() {
-    const value = await characteristic.readValue();
-    log('Read:', describe(value));
-  }
+      async function selectCharacteristic(uuid) {
+        characteristic = await service.getCharacteristic(uuid);
+        log('Selected characteristic:', uuid);
+        log('Properties:', JSON.stringify(characteristic.properties));
+        updateControls();
+      }
 
-  async function subscribe() {
-    await characteristic.startNotifications();
-    characteristic.addEventListener('characteristicvaluechanged', event => {
-      log('Notification:', describe(event.target.value));
-    });
-    notifying = true;
-    log('Notifications enabled');
-    updateControls();
-  }
+      async function read() {
+        const value = await characteristic.readValue();
+        log('Read:', describe(value));
+      }
 
-  async function stopNotifications() {
-    await characteristic.stopNotifications();
-    notifying = false;
-    log('Notifications stopped');
-    updateControls();
-  }
+      async function subscribe() {
+        await characteristic.startNotifications();
+        characteristic.addEventListener('characteristicvaluechanged', event => {
+          log('Notification:', describe(event.target.value));
+        });
+        notifying = true;
+        log('Notifications enabled');
+        updateControls();
+      }
 
-  async function write() {
-    const input = $('ble-write-value').value;
-    let bytes;
+      async function stopNotifications() {
+        await characteristic.stopNotifications();
+        notifying = false;
+        log('Notifications stopped');
+        updateControls();
+      }
 
-    if (/^0x(?:[0-9a-f]{2})+$/i.test(input)) {
-      bytes = new Uint8Array(
-        input.slice(2).match(/.{2}/g).map(x => parseInt(x, 16))
-      );
-    } else {
-      bytes = new TextEncoder().encode(input);
-    }
+      async function write() {
+        const input = $('ble-write-value').value;
+        let bytes;
 
-    if (characteristic.properties.write) {
-      await characteristic.writeValueWithResponse(bytes);
-    } else {
-      await characteristic.writeValueWithoutResponse(bytes);
-    }
+        if (/^0x(?:[0-9a-f]{2})+$/i.test(input)) {
+          bytes = new Uint8Array(
+            input.slice(2).match(/.{2}/g).map(x => parseInt(x, 16))
+          );
+        } else {
+          bytes = new TextEncoder().encode(input);
+        }
 
-    log('Wrote:', hex(bytes));
-  }
+        if (characteristic.properties.write) {
+          await characteristic.writeValueWithResponse(bytes);
+        } else {
+          await characteristic.writeValueWithoutResponse(bytes);
+        }
 
-  async function run(fn) {
-    try {
-      await fn();
-    } catch (error) {
-      log('ERROR:', error.name, error.message);
-      setStatus(`${error.name}: ${error.message}`);
-    }
-  }
+        log('Wrote:', hex(bytes));
+      }
 
-  $('ble-connect').onclick = () => run(connect);
-  $('ble-disconnect').onclick = () => {
-    device?.gatt?.disconnect();
-  };
-  $('ble-discover').onclick = () => run(discover);
-  $('ble-read').onclick = () => run(read);
-  $('ble-notify').onclick = () => run(subscribe);
-  $('ble-stop').onclick = () => run(stopNotifications);
-  $('ble-write').onclick = () => run(write);
+      async function run(fn) {
+        try {
+          await fn();
+        } catch (error) {
+          log('ERROR:', error.name, error.message);
+          setStatus(`${error.name}: ${error.message}`);
+        }
+      }
 
-  services.onchange = () => run(() => selectService(services.value));
-  chars.onchange = () => run(() => selectCharacteristic(chars.value));
+      $('ble-connect').onclick = () => run(connect);
+      $('ble-disconnect').onclick = () => {
+        device?.gatt?.disconnect();
+      };
+      $('ble-discover').onclick = () => run(discover);
+      $('ble-read').onclick = () => run(read);
+      $('ble-notify').onclick = () => run(subscribe);
+      $('ble-stop').onclick = () => run(stopNotifications);
+      $('ble-write').onclick = () => run(write);
 
-  if (navigator.bluetooth) {
-    setStatus('Web Bluetooth API detected');
-  } else {
-    setStatus('Web Bluetooth API NOT detected');
-  }
+      services.onchange = () => run(() => selectService(services.value));
+      chars.onchange = () => run(() => selectCharacteristic(chars.value));
 
-  log('Secure context:', window.isSecureContext);
-  log('Bluetooth API:', !!navigator.bluetooth);
-  log('BeacIO extension surface:', !!window.beacioIOS);
-})();
-</script>
+      if (navigator.bluetooth) {
+        setStatus('Web Bluetooth API detected');
+      } else {
+        setStatus('Web Bluetooth API NOT detected');
+      }
+
+      log('Secure context:', window.isSecureContext);
+      log('Bluetooth API:', !!navigator.bluetooth);
+      log('BeacIO extension surface:', !!window.beacioIOS);
+    })();
+
+  </script>
 
 </body>
 
